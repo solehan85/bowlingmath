@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bowling Math 🎳</title>
+    <style>
+        :root {
+            --neon-blue: #00f0ff;
+            --neon-pink: #ff007f;
+            --neon-purple: #9d00ff;
+            --neon-green: #39ff14;
+            --gold: #ffd700;
+            --wood-dark: #3e2723;
+            --wood-light: #d7ccc8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0a0a16;
+            color: #fff;
+        }
+
+        /* Views management */
+        .view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: radial-gradient(circle at center, #1a1a3a 0%, #050510 100%);
+            overflow-y: auto;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--neon-pink);
+            border-radius: 3px;
+        }
+
+        /* Typography & Glow effects */
+        h1.title {
+            font-size: 3rem;
+            text-align: center;
+            text-transform: uppercase;
+            color: #fff;
+            text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-purple), 0 0 40px var(--neon-purple);
+            margin-bottom: 30px;
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-purple); }
+            100% { transform: scale(1.03); text-shadow: 0 0 15px var(--neon-pink), 0 0 30px var(--neon-purple), 0 0 50px var(--neon-purple); }
+        }
+
+        h2 {
+            color: var(--neon-blue);
+            text-shadow: 0 0 5px rgba(0,240,255,0.5);
+            margin-bottom: 20px;
+        }
+
+        /* Buttons styling */
+        .btn {
+            background: linear-gradient(45deg, var(--neon-purple), var(--neon-pink));
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);
+            transition: all 0.2s ease;
+            margin: 10px;
+            min-width: 200px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover, .btn:active {
+            transform: translateY(-3px);
+            box-shadow: 0 0 25px var(--neon-pink);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #333, #555);
+            box-shadow: 0 0 10px rgba(255,255,255,0.1);
+        }
+        .btn-secondary:hover {
+            box-shadow: 0 0 20px rgba(255,255,255,0.3);
+        }
+
+        /* Menu Grid */
+        .menu-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        /* Cards and Lists */
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            width: 100%;
+            max-width: 600px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 20px;
+        }
+
+        /* User Profile / Info top bar in Main Menu */
+        .user-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0,0,0,0.5);
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid var(--neon-blue);
+        }
+
+        /* Avatar Selector Grid */
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .avatar-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px;
+            background: rgba(255,255,255,0.03);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .avatar-item.selected {
+            border-color: var(--neon-green);
+            background: rgba(57, 255, 20, 0.1);
+            transform: scale(1.05);
+        }
+        .avatar-emoji {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+        }
+
+        /* Level Selector & Mode Selector Grid */
+        .grid-2col {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            width: 100%;
+        }
+
+        /* Setup Setup Setup */
+        .form-group {
+            width: 100%;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.4);
+            color: white;
+            font-size: 1rem;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--neon-blue);
+        }
+
+        /* Game Screen Layout */
+        #game-view {
+            padding: 0;
+            justify-content: flex-start;
+            position: relative;
+        }
+
+        /* Game Header (HUD) */
+        .hud {
+            width: 100%;
+            padding: 10px 15px;
+            background: rgba(10, 10, 25, 0.85);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            border-bottom: 2px solid var(--neon-purple);
+        }
+        .hud-item {
+            font-weight: bold;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .hud-item span {
+            color: var(--neon-blue);
+        }
+
+        /* Question Box */
+        .question-container {
+            width: 90%;
+            max-width: 500px;
+            background: rgba(20, 20, 45, 0.9);
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 15px var(--neon-blue);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            margin-top: 15px;
+            z-index: 10;
+            transform: translateZ(0);
+        }
+        .question-text {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: white;
+            letter-spacing: 1px;
+        }
+
+        /* Power up dock */
+        .powerup-dock {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+            z-index: 10;
+        }
+        .powerup-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            cursor: pointer;
+            position: relative;
+            transition: 0.2s;
+        }
+        .powerup-btn.active {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green);
+            background: rgba(57, 255, 20, 0.2);
+        }
+        .powerup-count {
+            position: absolute;
+            bottom: -5px;
+            right: -5px;
+            background: var(--neon-pink);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        /* CANVAS AREA */
+        .canvas-container {
+            flex-grow: 1;
+            width: 100%;
+            position: relative;
+            background: #050510;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Swipe Instruction Overlay */
+        .swipe-overlay {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            opacity: 0.7;
+            animation: bounceSwipe 2s infinite;
+        }
+        @keyframes bounceSwipe {
+            0%, 100% { transform: translate(-50%, 0); }
+            50% { transform: translate(-50%, -15px); }
+        }
+        .swipe-hand {
+            font-size: 2rem;
+        }
+        .swipe-text {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.6);
+        }
+
+        /* Popup overlay for Strike announcements / Feedback */
+        .feedback-overlay {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 3.5rem;
+            font-weight: 900;
+            text-align: center;
+            z-index: 100;
+            pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-shadow: 0 0 20px #fff;
+        }
+        .feedback-overlay.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .feedback-sub {
+            font-size: 1.2rem;
+            color: #fff;
+            margin-top: 10px;
+            text-shadow: 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        /* Leaderboard and Tabs */
+        .tabs {
+            display: flex;
+            width: 100%;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .tab.active {
+            background: var(--neon-blue);
+            color: black;
+        }
+        .list-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .list-table th, .list-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.9rem;
+        }
+        .list-table th {
+            color: var(--neon-blue);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            width: 100%;
+        }
+        .stat-card {
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 10px;
+            border-left: 3px solid var(--neon-pink);
+        }
+        .stat-val {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--neon-blue);
+            margin-top: 4px;
+        }
+        .stat-lbl {
+            font-size: 0.75rem;
+            color: #aaa;
+        }
+
+        /* Achievements/Rewards List */
+        .reward-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255,255,255,0.03);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .reward-icon {
+            font-size: 2rem;
+        }
+        .reward-info {
+            flex-grow: 1;
+        }
+        .reward-title {
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+        .reward-desc {
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+        /* Daily Reward Box */
+        .daily-box {
+            background: linear-gradient(135deg, rgba(255,215,0,0.1), rgba(255, 0, 127, 0.1));
+            border: 2px dashed var(--gold);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        /* Loading / Confetti Screen overlays */
+        .confetti {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #ff0;
+            position: absolute;
+            top: -10px;
+            z-index: 99;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== VIEW 1: LOGIN / SETUP ==================== -->
+    <div id="view-setup" class="view active">
+        <h1 class="title">🎳 Bowling Math</h1>
+        <div class="panel">
+            <h2>Pendaftaran Pemain</h2>
+            <div class="form-group">
+                <label>Nama Pemain</label>
+                <input type="text" id="player-name" placeholder="Masukkan nama anda..." value="Wira Math">
+            </div>
+            <div class="form-group">
+                <label>Tahap / Tahun Silibus</label>
+                <select id="player-grade">
+                    <option value="1">Tahun 1 (Tambah & Tolak)</option>
+                    <option value="2" selected>Tahun 2 (Tambah, Tolak, Darab Mudah)</option>
+                    <option value="3">Tahun 3 (Darab & Bahagi)</option>
+                    <option value="4">Tahun 4 (Pecahan, Perpuluhan, Wang)</option>
+                    <option value="5">Tahun 5 (Masa, Isipadu, Panjang, Perimeter)</option>
+                    <option value="6">Tahun 6 (Peratus, Nisbah, Purata, Algebra, Koordinat)</option>
+                </select>
+            </div>
+            
+            <h3 style="margin: 15px 0 5px 0; color: var(--neon-pink);">Pilih Avatar Anda</h3>
+            <div class="avatar-grid">
+                <div class="avatar-item selected" data-avatar="Ninja">
+                    <div class="avatar-emoji">🥷</div>
+                    <div>Ninja</div>
+                </div>
+                <div class="avatar-item" data-avatar="Robot">
+                    <div class="avatar-emoji">🤖</div>
+                    <div>Robot</div>
+                </div>
+                <div class="avatar-item" data-avatar="Panda">
+                    <div class="avatar-emoji">🐼</div>
+                    <div>Panda</div>
+                </div>
+                <div class="avatar-item" data-avatar="Dinosaur">
+                    <div class="avatar-emoji">🦖</div>
+                    <div>Dino</div>
+                </div>
+                <div class="avatar-item" data-avatar="Unicorn">
+                    <div class="avatar-emoji">🦄</div>
+                    <div>Unicorn</div>
+                </div>
+                <div class="avatar-item" data-avatar="Angkasawan">
+                    <div class="avatar-emoji">👩‍🚀</div>
+                    <div>Astronot</div>
+                </div>
+            </div>
+
+            <button class="btn" id="btn-save-profile" style="width: 100%;">Masuk Menu Utama</button>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 2: MAIN MENU ==================== -->
+    <div id="view-main-menu" class="view">
+        <div class="user-badge">
+            <span id="badge-avatar">🥷</span>
+            <div>
+                <div id="badge-name" style="font-weight:bold; font-size:0.9rem;">Pemain</div>
+                <div id="badge-grade" style="font-size:0.75rem; color: var(--neon-blue);">Tahun 2</div>
+            </div>
+        </div>
+
+        <h1 class="title">🎳 Bowling Math</h1>
+
+        <div class="menu-container">
+            <button class="btn" id="btn-go-modes">🎮 Main Permainan</button>
+            <button class="btn btn-secondary" id="btn-go-how">📖 Cara Bermain</button>
+            <button class="btn btn-secondary" id="btn-go-leaderboard">🏆 Papan Kedudukan</button>
+            <button class="btn btn-secondary" id="btn-go-records">📊 Rekod & Pencapaian</button>
+            <button class="btn btn-secondary" id="btn-go-setup">⚙️ Tukar Profil</button>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 3: MODES SELECTOR ==================== -->
+    <div id="view-modes" class="view">
+        <h1 class="title" style="font-size: 2rem;">Pilih Mod Permainan</h1>
+        <div class="menu-container" style="max-width: 500px;">
+            <button class="btn" data-mode="classic" style="background: linear-gradient(45deg, #2196F3, #00BCD4); width:100%;">
+                🎳 Mod Klasik <span style="display:block; font-size:0.75rem; font-weight:normal; text-transform:none;">Jawab 20 soalan santai</span>
+            </button>
+            <button class="btn" data-mode="strike" style="background: linear-gradient(45deg, #FF9800, #FF5722); width:100%;">
+                ⚡ Strike Mode <span style="display:block; font-size:0.75rem; font-weight:normal; text-transform:none;">Masa bertindak semakin cepat!</span>
+            </button>
+            <button class="btn" data-mode="timeattack" style="background: linear-gradient(45deg, #E91E63, #9C27B0); width:100%;">
+                ⏱️ Time Attack <span style="display:block; font-size:0.75rem; font-weight:normal; text-transform:none;">Selesaikan seberapa banyak dalam 60 saat</span>
+            </button>
+            <button class="btn" data-mode="endless" style="background: linear-gradient(45deg, #4CAF50, #8BC34A); width:100%;">
+                ♾️ Endless Bowling <span style="display:block; font-size:0.75rem; font-weight:normal; text-transform:none;">Tiada had, semakin sukar berkembang</span>
+            </button>
+            <button class="btn" data-mode="tournament" style="background: linear-gradient(45deg, #FFD700, #FF5722); color:#000; width:100%;">
+                👑 Tournament Mode <span style="display:block; font-size:0.75rem; font-weight:normal; text-transform:none; color:#111;">Gabungan semua topik mencabar!</span>
+            </button>
+
+            <button class="btn btn-secondary" class="btn-back-menu" onclick="showView('view-main-menu')" style="margin-top:20px;">Kembali</button>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 4: GAME SCREEN ==================== -->
+    <div id="view-game" class="view">
+        <!-- HUD Top Bar -->
+        <div class="hud">
+            <div class="hud-item">❤️ <span id="hud-lives">3</span></div>
+            <div class="hud-item">⭐ <span id="hud-score">0</span></div>
+            <div class="hud-item">🔥 Combo: <span id="hud-combo">0</span></div>
+            <div class="hud-item">⏱️ <span id="hud-timer">--</span></div>
+            <div class="hud-item" id="hud-qcount-box">Soalan: <span id="hud-qcount">0/20</span></div>
+        </div>
+
+        <!-- Question Box -->
+        <div class="question-container">
+            <div class="question-text" id="current-question">23 + 15 = ?</div>
+        </div>
+
+        <!-- Power up dock -->
+        <div class="powerup-dock">
+            <div class="powerup-btn" id="pw-aim" title="Aim Assist">🎯<span class="powerup-count" id="count-pw-aim">1</span></div>
+            <div class="powerup-btn" id="pw-super" title="Super Strike">💥<span class="powerup-count" id="count-pw-super">1</span></div>
+            <div class="powerup-btn" id="pw-slow" title="Slow Motion">🐢<span class="powerup-count" id="count-pw-slow">1</span></div>
+            <div class="powerup-btn" id="pw-double" title="Double Score">⭐<span class="powerup-count" id="count-pw-double">1</span></div>
+        </div>
+
+        <!-- Feedback popups -->
+        <div class="feedback-overlay" id="game-feedback">STRIKE!</div>
+
+        <!-- Canvas Area for Physics and Simulation -->
+        <div class="canvas-container" id="canvas-wrapper">
+            <canvas id="game-canvas"></canvas>
+            
+            <!-- Gesture Instruction Guideline Layer -->
+            <div class="swipe-overlay" id="swipe-guide">
+                <div class="swipe-hand">👆</div>
+                <div class="swipe-text">Ketik & Tatal Bola ke Hadapan</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 5: HOW TO PLAY ==================== -->
+    <div id="view-how" class="view">
+        <h1 class="title" style="font-size:2rem;">Cara Bermain 📖</h1>
+        <div class="panel" style="font-size:0.95rem; line-height:1.6;">
+            <p>1. Lihat soalan matematik premium di bahagian atas skrin.</p>
+            <p>2. Perhatikan 4 pin boling di hujung lorong. Setiap pin melambangkan satu pilihan jawapan.</p>
+            <p>3. **Ketik dan tatal (swipe) bola** dari bawah skrin menghala tepat ke pin dengan jawapan yang betul.</p>
+            <p>4. Kelajuan dan arah tatalan anda menentukan pergerakan momentum fizik bola!</p>
+            <p>5. Jawab berturut-turut untuk mengekalkan <strong>Combo Booster</strong> bagi melipatgandakan markah.</p>
+            <p>6. Gunakan **Power-Up** bantuan pintar di bawah soalan sekiranya anda menghadapi kesukaran.</p>
+        </div>
+        <button class="btn" onclick="showView('view-main-menu')">Faham & Kembali</button>
+    </div>
+
+    <!-- ==================== VIEW 6: LEADERBOARD ==================== -->
+    <div id="view-leaderboard" class="view">
+        <h1 class="title" style="font-size:2rem;">Papan Kedudukan 🏆</h1>
+        <div class="panel">
+            <div class="tabs">
+                <div class="tab active" data-filter="all">Keseluruhan</div>
+                <div class="tab" data-filter="grade">Tahun Ini</div>
+                <div class="tab" data-filter="weekly">Mingguan</div>
+            </div>
+            
+            <div style="max-height: 300px; overflow-y: auto;">
+                <table class="list-table">
+                    <thead>
+                        <tr>
+                            <th>Ked</th>
+                            <th>Nama</th>
+                            <th>Tahun</th>
+                            <th>Skor</th>
+                            <th>Strike</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-tbody">
+                        <tr><td colspan="5" style="text-align:center;">Memuatkan data Firebase...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <button class="btn btn-secondary" onclick="showView('view-main-menu')">Kembali</button>
+    </div>
+
+    <!-- ==================== VIEW 7: RECORDS / ACHIEVEMENTS ==================== -->
+    <div id="view-records" class="view">
+        <h1 class="title" style="font-size:2rem;">Rekod & Pencapaian</h1>
+        
+        <div class="panel">
+            <h2>Statistik Saya 📊</h2>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-lbl">Skor Tertinggi</div><div class="stat-val" id="st-highscore">0</div></div>
+                <div class="stat-card"><div class="stat-left" style="border-left-color:var(--neon-blue)"><div class="stat-lbl">Jumlah Permainan</div><div class="stat-val" id="st-games">0</div></div></div>
+                <div class="stat-card"><div class="stat-lbl">Bilangan Strike</div><div class="stat-val" id="st-strikes">0</div></div>
+                <div class="stat-card"><div class="stat-lbl">Ketepatan Jawapan</div><div class="stat-val" id="st-accuracy">0%</div></div>
+            </div>
+            <div style="margin-top:10px; font-size:0.85rem; color:#aaa;">
+                Topik Terbaik: <span id="st-best-topic" style="color:var(--neon-green); font-weight:bold;">-</span><br>
+                Topik Diperbaiki: <span id="st-weak-topic" style="color:var(--neon-pink); font-weight:bold;">-</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Ganjaran & Trofi 🏅</h2>
+            <div class="daily-box" id="btn-daily-reward">
+                🎁 <strong>Tuntut Hadiah Harian!</strong> <br><span style="font-size:0.8rem; color:#ddd;">Klik untuk dapatkan power-up rawak percuma</span>
+            </div>
+            <div id="achievements-list" style="max-height:180px; overflow-y:auto;">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <button class="btn" onclick="showView('view-main-menu')">Kembali</button>
+    </div>
+
+    <!-- ==================== SCRIPT SECTIONS ==================== -->
+    <!-- Firebase core & firestore modular distribution CDN v11 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, query, orderBy, limit, getDocs, where } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+        // Konfigurasi Firebase Pengguna
+        const firebaseConfig = {
+            apiKey: "AIzaSyCcse0E4FxrSm0idMScbTty_kVUwBcWUgo",
+            authDomain: "logicmaththinking.firebaseapp.com",
+            databaseURL: "https://logicmaththinking-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "logicmaththinking",
+            storageBucket: "logicmaththinking.firebasestorage.app",
+            messagingSenderId: "330047683583",
+            appId: "1:330047683583:web:54008d0fd7d7f1deca45ca"
+        };
+
+        // Initialize Firebase & DB
+        let app, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            console.log("Firebase berjaya dwi-sambungkan.");
+        } catch(e) {
+            console.error("Gagal initialize Firebase. Mod local diaktifkan.", e);
+        }
+
+        // --- WEB AUDIO API SYNTHESIZER FOR SINGLE-FILE AUDIO EFFECTS ---
+        const AudioFX = {
+            ctx: null,
+            init() {
+                if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            },
+            playBtn() {
+                this.init(); const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(400, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime); gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain); gain.connect(this.ctx.destination); osc.start(); osc.stop(this.ctx.currentTime + 0.1);
+            },
+            playStrike() {
+                this.init(); // Explosion sound + cheer high freq
+                const bufferSize = this.ctx.sampleRate * 0.4, buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate), data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                const noise = this.ctx.createBufferSource(); noise.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(300, this.ctx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(10, this.ctx.currentTime + 0.4);
+                const gain = this.ctx.createGain(); gain.gain.setValueAtTime(0.3, this.ctx.currentTime); gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.4);
+                noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination); noise.start();
+                // Sub pin click
+                this.playPinDrop();
+            },
+            playPinDrop() {
+                this.init(); const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(50, this.ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime); gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                osc.connect(gain); gain.connect(this.ctx.destination); osc.start(); osc.stop(this.ctx.currentTime + 0.15);
+            },
+            playCheer() {
+                this.init(); const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(900, this.ctx.currentTime + 0.5);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime); gain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.5);
+                osc.connect(gain); gain.connect(this.ctx.destination); osc.start(); osc.stop(this.ctx.currentTime + 0.5);
+            },
+            playGameOver() {
+                this.init(); const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.6);
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime); gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.6);
+                osc.connect(gain); gain.connect(this.ctx.destination); osc.start(); osc.stop(this.ctx.currentTime + 0.6);
+            },
+            playCountdown() {
+                this.init(); const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(1000, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime); gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain); gain.connect(this.ctx.destination); osc.start(); osc.stop(this.ctx.currentTime + 0.1);
+            }
+        };
+
+        // --- GLOBAL GAME STATE DATA ---
+        let playerData = {
+            name: "Wira Math",
+            grade: 2,
+            avatar: "Ninja",
+            highScore: 0,
+            totalGames: 0,
+            totalStrikes: 0,
+            correctCount: 0,
+            totalQuestionsAnswered: 0,
+            bestTopic: "Tambah Mudah",
+            weakTopic: "Tiada",
+            powerups: { aim: 2, super: 1, slow: 2, double: 1 },
+            achievements: []
+        };
+
+        const achievementsMaster = [
+            { id: 'first_strike', title: '💥 Mogok Pertama!', desc: 'Berjaya jatuhkan pin jawapan betul buat kali pertama.', target: 1, type: 'strike' },
+            { id: 'strike_master', title: '🏆 Maestro Boling', desc: 'Kumpul 10 Strike secara keseluruhan.', target: 10, type: 'strike' },
+            { id: 'high_score_1000', title: '👑 Elit Matematik', desc: 'Mencapai skor melebihi 1,000 mata.', target: 1000, type: 'score' },
+            { id: 'game_5', title: '🔥 Keazaman Tinggi', desc: 'Bermain sebanyak 5 kali.', target: 5, type: 'games' }
+        ];
+
+        let currentGame = {
+            mode: 'classic',
+            score: 0,
+            combo: 0,
+            lives: 3,
+            timer: 0,
+            questionIndex: 0,
+            maxQuestions: 20,
+            currentCorrectAns: null,
+            options: [],
+            activePowerups: { aim: false, super: false, slow: false, double: false },
+            questionsLogged: 0,
+            correctInThisGame: 0
+        };
+
+        // --- UI VIEW CONTROLLER ---
+        window.showView = function(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            AudioFX.playBtn();
+
+            if(viewId === 'view-main-menu') refreshHUDBar();
+            if(viewId === 'view-records') renderRecords();
+            if(viewId === 'view-leaderboard') fetchLeaderboard();
+        };
+
+        // Avatar Click Handler
+        document.querySelectorAll('.avatar-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.avatar-item').forEach(i => i.classList.remove('selected'));
+                item.classList.add('selected');
+                playerData.avatar = item.getAttribute('data-avatar');
+            });
+        });
+
+        // Save profile
+        document.getElementById('btn-save-profile').addEventListener('click', () => {
+            const nameIn = document.getElementById('player-name').value.trim();
+            if(!nameIn) return alert("Sila masukkan nama anda!");
+            playerData.name = nameIn;
+            playerData.grade = parseInt(document.getElementById('player-grade').value);
+            
+            saveLocalAndFirebaseProfile();
+            showView('view-main-menu');
+        });
+
+        // Link buttons
+        document.getElementById('btn-go-modes').addEventListener('click', () => showView('view-modes'));
+        document.getElementById('btn-go-how').addEventListener('click', () => showView('view-how'));
+        document.getElementById('btn-go-leaderboard').addEventListener('click', () => showView('view-leaderboard'));
+        document.getElementById('btn-go-records').addEventListener('click', () => showView('view-records'));
+        document.getElementById('btn-go-setup').addEventListener('click', () => showView('view-setup'));
+
+        // Pick Mode and Start Game
+        document.querySelectorAll('#view-modes .btn[data-mode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-mode');
+                startGame(mode);
+            });
+        });
+
+        function refreshHUDBar() {
+            const emojis = { Ninja:"🥷", Robot:"🤖", Panda:"🐼", Dinosaur:"Rex", Unicorn:"🦄", Angkasawan:"👩‍🚀" };
+            document.getElementById('badge-avatar').innerText = emojis[playerData.avatar] || "🥷";
+            document.getElementById('badge-name').innerText = playerData.name;
+            document.getElementById('badge-grade').innerText = "Tahun " + playerData.grade;
+        }
+
+        // --- LOCAL STORAGE & FIREBASE INTERACTION ---
+        function loadLocalProfile() {
+            const saved = localStorage.getItem('bowling_math_profile');
+            if(saved) {
+                try {
+                    playerData = { ...playerData, ...JSON.parse(saved) };
+                    document.getElementById('player-name').value = playerData.name;
+                    document.getElementById('player-grade').value = playerData.grade;
+                    document.querySelectorAll('.avatar-item').forEach(i => {
+                        if(i.getAttribute('data-avatar') === playerData.avatar) {
+                            i.classList.add('selected');
+                        } else {
+                            i.classList.remove('selected');
+                        }
+                    });
+                } catch(e){}
+            }
+        }
+
+        async function saveLocalAndFirebaseProfile() {
+            localStorage.setItem('bowling_math_profile', JSON.stringify(playerData));
+            if(db) {
+                try {
+                    // Save document under user's unique clean name identifier
+                    const docRef = doc(db, "players", playerData.name + "_" + playerData.grade);
+                    await setDoc(docRef, {
+                        name: playerData.name,
+                        grade: playerData.grade,
+                        avatar: playerData.avatar,
+                        highScore: playerData.highScore,
+                        totalStrikes: playerData.totalStrikes,
+                        totalGames: playerData.totalGames,
+                        dateUpdated: new Date().toISOString()
+                    }, { merge: true });
+                } catch(e) { console.error("Firebase save error", e); }
+            }
+        }
+
+        async function fetchLeaderboard() {
+            const tbody = document.getElementById('leaderboard-tbody');
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Memuatkan data terbaru...</td></tr>`;
+            
+            if(!db) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--neon-pink);">Firebase offline. Rekod local aktif.</td></tr>`;
+                return;
+            }
+
+            const activeTab = document.querySelector('.tab.active').getAttribute('data-filter');
+            try {
+                let q = collection(db, "players");
+                if(activeTab === 'grade') {
+                    q = query(collection(db, "players"), where("grade", "==", playerData.grade), orderBy("highScore", "desc"), limit(25));
+                } else {
+                    q = query(collection(db, "players"), orderBy("highScore", "desc"), limit(50));
+                }
+
+                const querySnapshot = await getDocs(q);
+                let html = "";
+                let index = 1;
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    html += `<tr>
+                        <td>${index++}</td>
+                        <td style="font-weight:bold; color:${data.name === playerData.name ? 'var(--neon-green)' : '#fff'}">${data.name}</td>
+                        <td>Tahun ${data.grade}</td>
+                        <td style="color:var(--gold); font-weight:bold;">${data.highScore || 0}</td>
+                        <td>${data.totalStrikes || 0} 🎳</td>
+                    </tr>`;
+                });
+                tbody.innerHTML = html || `<tr><td colspan="5" style="text-align:center;">Tiada rekod lagi. Jom jadi yang pertama!</td></tr>`;
+            } catch(e) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--neon-pink);">Ralat memuatkan papan skor.</td></tr>`;
+                console.error(e);
+            }
+        }
+
+        // Leaderboard filter event listeners
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                fetchLeaderboard();
+            });
+        });
+
+        function renderRecords() {
+            document.getElementById('st-highscore').innerText = playerData.highScore;
+            document.getElementById('st-games').innerText = playerData.totalGames;
+            document.getElementById('st-strikes').innerText = playerData.totalStrikes;
+            
+            const acc = playerData.totalQuestionsAnswered > 0 ? Math.round((playerData.correctCount / playerData.totalQuestionsAnswered) * 100) : 0;
+            document.getElementById('st-accuracy').innerText = acc + "%";
+            document.getElementById('st-best-topic').innerText = playerData.bestTopic || "Operasi Asas";
+            document.getElementById('st-weak-topic').innerText = playerData.weakTopic || "Tiada";
+
+            // Achievements population
+            const listContainer = document.getElementById('achievements-list');
+            listContainer.innerHTML = "";
+            achievementsMaster.forEach(ach => {
+                let currentVal = 0;
+                if(ach.type === 'strike') currentVal = playerData.totalStrikes;
+                if(ach.type === 'score') currentVal = playerData.highScore;
+                if(ach.type === 'games') currentVal = playerData.totalGames;
+
+                const unlocked = currentVal >= ach.target;
+                listContainer.innerHTML += `
+                    <div class="reward-item" style="opacity: ${unlocked ? 1 : 0.5}; border-left: 3px solid ${unlocked ? 'var(--neon-green)' : '#444'}">
+                        <div class="reward-icon">${unlocked ? '🎖️' : '🔒'}</div>
+                        <div class="reward-info">
+                            <div class="reward-title">${ach.title}</div>
+                            <div class="reward-desc">${ach.desc} (${currentVal}/${ach.target})</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Claim daily random power-up
+        document.getElementById('btn-daily-reward').addEventListener('click', () => {
+            const puTypes = ['aim', 'super', 'slow', 'double'];
+            const randomType = puTypes[Math.floor(Math.random() * puTypes.length)];
+            playerData.powerups[randomType] = (playerData.powerups[randomType] || 0) + 1;
+            alert(`🎁 Tahniah! Anda menerima 1 Power-up [${randomType.toUpperCase()}] percuma!`);
+            localStorage.setItem('bowling_math_profile', JSON.stringify(playerData));
+            renderRecords();
+        });
+
+
+        // --- SOALAN GENERATOR AUTOMATIK (KSSR SILIBUS SYNOPSIS) ---
+        function generateMathQuestion(grade, tournamentMode = false) {
+            // Pick appropriate syllabus grade
+            let activeGrade = grade;
+            if(tournamentMode) activeGrade = Math.floor(Math.random() * 6) + 1;
+
+            let questionText = "";
+            let correctAns = 0;
+            let options = [];
+
+            switch(activeGrade) {
+                case 1: // Tambah Tolak asas
+                    if(Math.random() > 0.5) {
+                        let a = Math.floor(Math.random() * 20) + 1;
+                        let b = Math.floor(Math.random() * 15) + 1;
+                        questionText = `${a} + ${b} = ?`;
+                        correctAns = a + b;
+                    } else {
+                        let a = Math.floor(Math.random() * 30) + 10;
+                        let b = Math.floor(Math.random() * a);
+                        questionText = `${a} - ${b} = ?`;
+                        correctAns = a - b;
+                    }
+                    break;
+                case 2: // Tambah, Tolak, Darab mudah
+                    let r = Math.random();
+                    if(r < 0.34) {
+                        let a = Math.floor(Math.random() * 60) + 10;
+                        let b = Math.floor(Math.random() * 40) + 5;
+                        questionText = `${a} + ${b} = ?`;
+                        correctAns = a + b;
+                    } else if(r < 0.67) {
+                        let a = Math.floor(Math.random() * 90) + 10;
+                        let b = Math.floor(Math.random() * a);
+                        questionText = `${a} - ${b} = ?`;
+                        correctAns = a - b;
+                    } else {
+                        let a = Math.floor(Math.random() * 5) + 2;
+                        let b = Math.floor(Math.random() * 5) + 2;
+                        questionText = `${a} × ${b} = ?`;
+                        correctAns = a * b;
+                    }
+                    break;
+                case 3: // Darab & Bahagi
+                    if(Math.random() > 0.5) {
+                        let a = Math.floor(Math.random() * 8) + 2;
+                        let b = Math.floor(Math.random() * 9) + 2;
+                        questionText = `${a} × ${b} = ?`;
+                        correctAns = a * b;
+                    } else {
+                        let b = Math.floor(Math.random() * 8) + 2;
+                        let correct = Math.floor(Math.random() * 9) + 2;
+                        let a = correct * b;
+                        questionText = `${a} ÷ ${b} = ?`;
+                        correctAns = correct;
+                    }
+                    break;
+                case 4: // Pecahan, Perpuluhan, Wang
+                    let r4 = Math.random();
+                    if(r4 < 0.34) {
+                        questionText = "Pecahan sepunya ringkas: 2/4 + 1/4 = ?";
+                        correctAns = 3; // melambangkan pengangka 3/4
+                        // customized logic options later
+                    } else if (r4 < 0.67) {
+                        let a = (Math.random() * 5).toFixed(1);
+                        let b = (Math.random() * 4).toFixed(1);
+                        questionText = `${a} + ${b} = ?`;
+                        correctAns = parseFloat((parseFloat(a) + parseFloat(b)).toFixed(1));
+                    } else {
+                        let a = Math.floor(Math.random() * 100) + 20;
+                        questionText = `RM${a} - RM15 = ?`;
+                        correctAns = a - 15;
+                    }
+                    break;
+                case 5: // Masa, Isipadu, Panjang, Perimeter
+                    let r5 = Math.random();
+                    if(r5 < 0.5) {
+                        let p = Math.floor(Math.random() * 10) + 2;
+                        let l = Math.floor(Math.random() * 6) + 2;
+                        questionText = `Perimeter segi empat tepat (${p}cm x ${l}cm)`;
+                        correctAns = (p + l) * 2;
+                    } else {
+                        let jam = Math.floor(Math.random() * 4) + 1;
+                        questionText = `${jam} Jam = ? Minit`;
+                        correctAns = jam * 60;
+                    }
+                    break;
+                case 6: // Peratus, nisbah, purata, algebra asas
+                    let r6 = Math.random();
+                    if(r6 < 0.33) {
+                        let total = 200;
+                        let pct = Math.random() > 0.5 ? 10 : 50;
+                        questionText = `${pct}% daripada ${total} ialah?`;
+                        correctAns = (pct / 100) * total;
+                    } else if(r6 < 0.66) {
+                        let mean = Math.floor(Math.random() * 10) + 5;
+                        questionText = `Purata bagi nombor: ${mean-2}, ${mean}, ${mean+2} ialah?`;
+                        correctAns = mean;
+                    } else {
+                        let x = Math.floor(Math.random() * 12) + 3;
+                        questionText = `Cari nilai X jika: X + 12 = 25`;
+                        correctAns = 13;
+                    }
+                    break;
+            }
+
+            // Generate 3 unique wrong answers safely around the correct choice
+            options.push(correctAns);
+            while(options.length < 4) {
+                let dev = (Math.floor(Math.random() * 7) + 1) * (Math.random() > 0.5 ? 1 : -1);
+                let wrong = typeof correctAns === 'float' ? parseFloat((correctAns + dev*0.1).toFixed(1)) : correctAns + dev;
+                if(wrong !== correctAns && wrong >= 0 && !options.includes(wrong)) {
+                    options.push(wrong);
+                }
+            }
+
+            // Shuffle answers randomly
+            options.sort(() => Math.random() - 0.5);
+
+            return { questionText, correctAns, options };
+        }
+
+
+        // --- ENGINE FIZIK ENGINE 2D BOLING REALISTIK ---
+        const CanvasEngine = {
+            canvas: null,
+            ctx: null,
+            animationId: null,
+            ball: { x: 0, y: 0, vx: 0, vy: 0, radius: 18, rollingAngle: 0, status: 'ready' },
+            pins: [],
+            particles: [],
+            lanesLeft: 0,
+            lanesWidth: 0,
+            laneTop: 0,
+            laneHeight: 0,
+            isDragging: false,
+            touchStartPos: { x:0, y:0 },
+
+            init() {
+                this.canvas = document.getElementById('game-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resizeCanvas();
+
+                // Mouse/Touch events
+                this.canvas.addEventListener('mousedown', (e) => this.handleStart(e.clientX, e.clientY));
+                this.canvas.addEventListener('mousemove', (e) => this.handleMove(e.clientX, e.clientY));
+                this.canvas.addEventListener('mouseup', (e) => this.handleEnd(e.clientX, e.clientY));
+
+                this.canvas.addEventListener('touchstart', (e) => {
+                    if(e.touches.length > 0) this.handleStart(e.touches[0].clientX, e.touches[0].clientY);
+                }, {passive:true});
+                this.canvas.addEventListener('touchmove', (e) => {
+                    if(e.touches.length > 0) this.handleMove(e.touches[0].clientX, e.touches[0].clientY);
+                }, {passive:true});
+                this.canvas.addEventListener('touchend', (e) => {
+                    this.handleEnd();
+                }, {passive:true});
+
+                window.addEventListener('resize', () => this.resizeCanvas());
+            },
+
+            resizeCanvas() {
+                const wrapper = document.getElementById('canvas-wrapper');
+                if(!wrapper || !this.canvas) return;
+                this.canvas.width = wrapper.clientWidth;
+                this.canvas.height = wrapper.clientHeight;
+
+                // Configure dimensions of modern bowling alley lane
+                this.lanesWidth = this.canvas.width * 0.75;
+                this.lanesLeft = (this.canvas.width - this.lanesWidth) / 2;
+                this.laneTop = 60;
+                this.laneHeight = this.canvas.height - 80;
+
+                if(this.ball.status === 'ready') {
+                    this.resetBall();
+                }
+            },
+
+            resetBall() {
+                this.ball.x = this.canvas.width / 2;
+                this.ball.y = this.canvas.height - 50;
+                this.ball.vx = 0;
+                this.ball.vy = 0;
+                this.ball.status = 'ready';
+                document.getElementById('swipe-guide').style.display = 'flex';
+            },
+
+            setupPins(options, correctAns) {
+                this.pins = [];
+                const spacing = this.lanesWidth / 5;
+                // Arrange 4 pins linearly next to each other at the alley deck
+                for(let i = 0; i < 4; i++) {
+                    this.pins.push({
+                        id: i,
+                        value: options[i],
+                        isCorrect: options[i] === correctAns,
+                        x: this.lanesLeft + spacing * (i + 1),
+                        y: this.laneTop + 40,
+                        radius: 20,
+                        angle: 0,
+                        vRotation: 0,
+                        vx: 0,
+                        vy: 0,
+                        opacity: 1,
+                        isHit: false
+                    });
+                }
+            },
+
+            handleStart(clientX, clientY) {
+                if(this.ball.status !== 'ready') return;
+                const rect = this.canvas.getBoundingClientRect();
+                const mx = clientX - rect.left;
+                const my = clientY - rect.top;
+
+                // Can only trigger gesture close to the ball body
+                if(Math.hypot(mx - this.ball.x, my - this.ball.y) < 60) {
+                    this.isDragging = true;
+                    this.touchStartPos.x = mx;
+                    this.touchStartPos.y = my;
+                    document.getElementById('swipe-guide').style.display = 'none';
+                }
+            },
+
+            handleMove(clientX, clientY) {
+                if(!this.isDragging) return;
+                const rect = this.canvas.getBoundingClientRect();
+                const mx = clientX - rect.left;
+                // Aim Assist Guide feature
+                if(currentGame.activePowerups.aim) {
+                    this.ball.x = Math.max(this.lanesLeft, Math.min(this.lanesLeft + this.lanesWidth, mx));
+                }
+            },
+
+            handleEnd(clientX, clientY) {
+                if(!this.isDragging) return;
+                this.isDragging = false;
+
+                // Simulating throw impulse from differences
+                let endX = this.ball.x;
+                let endY = this.ball.y - 150; // default flick ahead fallback
+
+                // Calculate realistic velocity vectors
+                let forceY = -14;
+                let forceX = 0;
+
+                if(currentGame.activePowerups.slow) {
+                    forceY = -7;
+                }
+
+                this.ball.vx = forceX + (Math.random() * 2 - 1); // add natural friction skew
+                this.ball.vy = forceY;
+                this.ball.status = 'rolling';
+            },
+
+            // Spawn visual juice fireworks particle
+            spawnParticles(x, y, color) {
+                for(let i=0; i<15; i++) {
+                    this.particles.push({
+                        x: x, y: y,
+                        vx: (Math.random() * 6 - 3),
+                        vy: (Math.random() * 6 - 3),
+                        radius: Math.random() * 4 + 2,
+                        color: color,
+                        alpha: 1,
+                        decay: Math.random() * 0.03 + 0.01
+                    });
+                }
+            },
+
+            updateAndRender() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // 1. DRAW BACKGROUND & ALLEY LANES (3D perspective feel)
+                this.ctx.fillStyle = '#0f0c20';
+                this.ctx.fillRect(0,0,this.canvas.width, this.canvas.height);
+
+                // Wood boards effect
+                this.ctx.fillStyle = varColor('--wood-dark');
+                this.ctx.fillRect(this.lanesLeft, this.laneTop, this.lanesWidth, this.laneHeight);
+
+                // Draw neon borders strings
+                this.ctx.strokeStyle = varColor('--neon-blue');
+                this.ctx.lineWidth = 4;
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.lanesLeft, this.laneTop);
+                this.ctx.lineTo(this.lanesLeft, this.laneTop + this.laneHeight);
+                this.ctx.moveTo(this.lanesLeft + this.lanesWidth, this.laneTop);
+                this.ctx.lineTo(this.lanesLeft + this.lanesWidth, this.laneTop + this.laneHeight);
+                this.ctx.stroke();
+
+                // Lane arrows markers
+                this.ctx.fillStyle = 'rgba(0, 240, 255, 0.2)';
+                for(let i=1; i<=3; i++) {
+                    let ax = this.lanesLeft + (this.lanesWidth / 4) * i;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(ax, this.canvas.height - 180);
+                    this.ctx.lineTo(ax - 8, this.canvas.height - 160);
+                    this.ctx.lineTo(ax + 8, this.canvas.height - 160);
+                    this.ctx.fill();
+                }
+
+                // 2. UPDATE & DRAW BALL PHYSICS
+                if(this.ball.status === 'rolling') {
+                    this.ball.x += this.ball.vx;
+                    this.ball.y += this.ball.vy;
+                    this.ball.rollingAngle += 0.15;
+
+                    // Bound checks wall bounces
+                    if(this.ball.x - this.ball.radius < this.lanesLeft || this.ball.x + this.ball.radius > this.lanesLeft + this.lanesWidth) {
+                        this.ball.vx *= -0.8;
+                    }
+
+                    // Missed everything check out of screen bounds
+                    if(this.ball.y < this.laneTop) {
+                        evaluateTurnOutcome(null); // Out of bound miss
+                    }
+                }
+
+                // Draw the rolling ball
+                this.ctx.save();
+                this.ctx.translate(this.ball.x, this.ball.y);
+                this.ctx.rotate(this.ball.rollingAngle);
+                
+                // Super strike power up color changes
+                let ballColor = currentGame.activePowerups.super ? varColor('--neon-pink') : varColor('--neon-purple');
+                this.ctx.fillStyle = ballColor;
+                this.ctx.shadowBlur = 15;
+                this.ctx.shadowColor = ballColor;
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, this.ball.radius, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // Bowling holes detailing
+                this.ctx.fillStyle = '#000';
+                this.ctx.beginPath();
+                this.ctx.arc(-5, -5, 2.5, 0, Math.PI*2);
+                this.ctx.arc(4, -6, 2.5, 0, Math.PI*2);
+                this.ctx.arc(0, 2, 2.5, 0, Math.PI*2);
+                this.ctx.fill();
+                this.ctx.restore();
+
+                // 3. UPDATE & DRAW PINS PHYSICS
+                this.pins.forEach(pin => {
+                    if(pin.isHit) {
+                        pin.x += pin.vx;
+                        pin.y += pin.vy;
+                        pin.angle += pin.vRotation;
+                        pin.opacity -= 0.02;
+                    } else {
+                        // Check collision with Ball
+                        let dist = Math.hypot(this.ball.x - pin.x, this.ball.y - pin.y);
+                        if(this.ball.status === 'rolling' && dist < (this.ball.radius + pin.radius)) {
+                            // PIN CRASH HENTAMAN HIT!
+                            pin.isHit = true;
+                            pin.vx = (pin.x - this.ball.x) * 0.4 + (Math.random() * 4 - 2);
+                            pin.vy = -Math.abs(this.ball.vy) * 0.5 - (Math.random() * 3);
+                            pin.vRotation = (Math.random() * 0.4 - 0.2);
+                            
+                            AudioFX.playStrike();
+                            this.spawnParticles(pin.x, pin.y, pin.isCorrect ? varColor('--neon-green') : varColor('--neon-pink'));
+
+                            // Handle logic outcome immediately upon contact
+                            if(pin.isCorrect || currentGame.activePowerups.super) {
+                                evaluateTurnOutcome(pin);
+                            } else {
+                                evaluateTurnOutcome(pin); // Wrong answer hit
+                            }
+                        }
+                    }
+
+                    // Render individual pins if visible
+                    if(pin.opacity > 0) {
+                        this.ctx.save();
+                        this.ctx.translate(pin.x, pin.y);
+                        this.ctx.rotate(pin.angle);
+                        this.ctx.globalAlpha = pin.opacity;
+
+                        // Pin Body Drawing
+                        this.ctx.fillStyle = '#ffffff';
+                        this.ctx.shadowBlur = 8;
+                        this.ctx.shadowColor = pin.isCorrect ? varColor('--neon-green') : '#fff';
+                        
+                        this.ctx.beginPath();
+                        // Draw custom pin contour block
+                        this.ctx.ellipse(0, 5, 14, 20, 0, 0, Math.PI*2);
+                        this.ctx.fill();
+                        
+                        // Pin Neck stripe
+                        this.ctx.fillStyle = 'red';
+                        this.ctx.fillRect(-7, -12, 14, 4);
+
+                        // Answer Option Label text banner box
+                        this.ctx.globalAlpha = Math.max(0, pin.opacity);
+                        this.ctx.fillStyle = 'rgba(0,0,0,0.75)';
+                        this.ctx.fillRect(-28, 22, 56, 18);
+                        this.ctx.strokeStyle = pin.isCorrect ? varColor('--neon-green') : 'rgba(255,255,255,0.3)';
+                        this.ctx.lineWidth = 1;
+                        this.ctx.strokeRect(-28, 22, 56, 18);
+
+                        this.ctx.fillStyle = '#fff';
+                        this.ctx.font = 'bold 11px Arial';
+                        this.ctx.textAlign = 'center';
+                        this.ctx.fillText(pin.value, 0, 35);
+
+                        this.ctx.restore();
+                    }
+                });
+
+                // 4. PARTICLES ENGINE EFFECT
+                for(let i = this.particles.length - 1; i >= 0; i--) {
+                    let p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.alpha -= p.decay;
+                    if(p.alpha <= 0) {
+                        this.particles.splice(i, 1);
+                    } else {
+                        this.ctx.save();
+                        this.ctx.globalAlpha = p.alpha;
+                        this.ctx.fillStyle = p.color;
+                        this.ctx.beginPath();
+                        this.ctx.arc(p.x, p.y, p.radius, 0, Math.PI*2);
+                        this.ctx.fill();
+                        this.ctx.restore();
+                    }
+                }
+
+                this.animationId = requestAnimationFrame(() => this.updateAndRender());
+            },
+
+            stop() {
+                cancelAnimationFrame(this.animationId);
+            }
+        };
+
+        // Utility color retriever helper
+        function varColor(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+
+        // --- MAIN GAMEPLAY LOOP RULES & BUSINESS LOGIC ---
+        function startGame(mode) {
+            currentGame.mode = mode;
+            currentGame.score = 0;
+            currentGame.combo = 0;
+            currentGame.lives = 3;
+            currentGame.questionIndex = 0;
+            currentGame.correctInThisGame = 0;
+            currentGame.questionsLogged = 0;
+            
+            // Mode customization settings
+            if(mode === 'timeattack') {
+                currentGame.timer = 60;
+            } else if(mode === 'strike') {
+                currentGame.timer = 12; // Start short timer countdown per question
+            } else {
+                currentGame.timer = 0; // Default count up / none
+            }
+
+            // Power up reset counts limits display
+            updatePowerupHUDDock();
+
+            document.getElementById('hud-score').innerText = "0";
+            document.getElementById('hud-lives').innerText = currentGame.lives;
+            document.getElementById('hud-combo').innerText = "0";
+            
+            const qBox = document.getElementById('hud-qcount-box');
+            if(mode === 'endless' || mode === 'timeattack') {
+                qBox.style.display = 'none';
+            } else {
+                qBox.style.display = 'block';
+                document.getElementById('hud-qcount').innerText = `1/20`;
+            }
+
+            showView('view-game');
+            
+            // Fire up canvas orchestration
+            CanvasEngine.init();
+            nextQuestion();
+            
+            // Clear prior tickers if any
+            if(window.gameTickerInterval) clearInterval(window.gameTickerInterval);
+            window.gameTickerInterval = setInterval(gameClockTick, 1000);
+
+            // Trigger Animation Thread
+            CanvasEngine.updateAndRender();
+        }
+
+        function gameClockTick() {
+            if(currentGame.mode === 'timeattack') {
+                currentGame.timer--;
+                document.getElementById('hud-timer').innerText = currentGame.timer + "s";
+                if(currentGame.timer <= 0) {
+                    endGameSequence(true); // Timeout end game
+                }
+            } else if(currentGame.mode === 'strike') {
+                currentGame.timer--;
+                document.getElementById('hud-timer').innerText = currentGame.timer + "s";
+                if(currentGame.timer <= 0) {
+                    // Force penalty skip on time exhaust
+                    AudioFX.playGameOver();
+                    evaluateTurnOutcome(null, true);
+                }
+            } else {
+                currentGame.timer++;
+                document.getElementById('hud-timer').innerText = currentGame.timer + "s";
+            }
+        }
+
+        function nextQuestion() {
+            currentGame.questionIndex++;
+            if(currentGame.mode === 'classic' && currentGame.questionIndex > 20) {
+                return endGameSequence(true);
+            }
+            if(currentGame.mode === 'tournament' && currentGame.questionIndex > 25) {
+                return endGameSequence(true);
+            }
+
+            if(currentGame.mode === 'classic' || currentGame.mode === 'tournament') {
+                document.getElementById('hud-qcount').innerText = `${currentGame.questionIndex}/${currentGame.mode==='classic'?20:25}`;
+            }
+
+            // Refresh timer specific to strike mode resetting
+            if(currentGame.mode === 'strike') {
+                currentGame.timer = Math.max(5, 12 - Math.floor(currentGame.questionIndex / 3)); 
+                document.getElementById('hud-timer').innerText = currentGame.timer + "s";
+            }
+
+            // Generate next puzzle
+            const isTourney = currentGame.mode === 'tournament';
+            const puzzle = generateMathQuestion(playerData.grade, isTourney);
+            
+            currentGame.currentCorrectAns = puzzle.correctAns;
+            currentGame.options = puzzle.options;
+
+            // Apply text UI
+            document.getElementById('current-question').innerText = puzzle.questionText;
+
+            // Reset engine states safely
+            CanvasEngine.resetBall();
+            CanvasEngine.setupPins(puzzle.options, puzzle.correctAns);
+
+            // Re-enable powerups usability
+            for (let key in currentGame.activePowerups) {
+                currentGame.activePowerups[key] = false;
+                document.getElementById(`pw-${key}`).classList.remove('active');
+            }
+        }
+
+        function evaluateTurnOutcome(hitPin, isTimeout = false) {
+            CanvasEngine.ball.status = 'evaluating'; // Pause further rolling actions
+            currentGame.questionsLogged++;
+            playerData.totalQuestionsAnswered++;
+
+            let isCorrect = false;
+            if(hitPin && (hitPin.isCorrect || currentGame.activePowerups.super)) {
+                isCorrect = true;
+            }
+
+            const feedbackEl = document.getElementById('game-feedback');
+            
+            if(isCorrect) {
+                // SUCCESS BOOSTER WINS
+                currentGame.combo++;
+                currentGame.correctInThisGame++;
+                playerData.correctCount++;
+                playerData.totalStrikes++;
+
+                // Score Calculation Formula
+                let addedScore = 100;
+                let msg = "GREAT!";
+                
+                if(currentGame.combo > 1) {
+                    addedScore += 150 + (currentGame.combo * 50);
+                    msg = `COMBO X${currentGame.combo}!`;
+                } else {
+                    msg = ["STRIKE!", "PERFECT!", "NICE!"][Math.floor(Math.random()*3)];
+                }
+
+                if(currentGame.activePowerups.double) addedScore *= 2;
+                currentGame.score += addedScore;
+
+                feedbackEl.innerText = msg;
+                feedbackEl.style.color = varColor('--neon-green');
+                feedbackEl.innerHTML += `<div class="feedback-sub">+${addedScore} Mata</div>`;
+                AudioFX.playCheer();
+                
+                // Spawn beautiful celebration particles on win
+                for(let k=0; k<3; k++) {
+                    setTimeout(() => {
+                        CanvasEngine.spawnParticles(CanvasEngine.canvas.width/2, CanvasEngine.canvas.height/3, varColor('--gold'));
+                    }, k * 200);
+                }
+
+            } else {
+                // WRONG OR EXHAUSTED TIMEOUT FAIL
+                currentGame.combo = 0; // Break chain
+                currentGame.lives--;
+                
+                feedbackEl.innerText = isTimeout ? "Masa Tamat!" : "Cuba Lagi!";
+                feedbackEl.style.color = varColor('--neon-pink');
+                feedbackEl.innerHTML += `<div class="feedback-sub">Jawapan Betul: ${currentGame.currentCorrectAns}</div>`;
+                
+                document.getElementById('hud-lives').innerText = currentGame.lives;
+                AudioFX.playGameOver();
+
+                if(currentGame.lives <= 0) {
+                    feedbackEl.classList.add('show');
+                    setTimeout(() => {
+                        feedbackEl.classList.remove('show');
+                        endGameSequence(false); // Game Over
+                    }, 2000);
+                    return;
+                }
+            }
+
+            // Display Feedback overlay banner floating up
+            document.getElementById('hud-score').innerText = currentGame.score;
+            document.getElementById('hud-combo').innerText = currentGame.combo;
+            feedbackEl.classList.add('show');
+
+            // Wait 2.2 seconds for realistic physics simulation sequence before loading next puzzle
+            setTimeout(() => {
+                feedbackEl.classList.remove('show');
+                if(currentGame.lives > 0) {
+                    nextQuestion();
+                }
+            }, 2500);
+        }
+
+        function endGameSequence(completedSuccess) {
+            if(window.gameTickerInterval) clearInterval(window.gameTickerInterval);
+            CanvasEngine.stop();
+
+            playerData.totalGames++;
+            if(currentGame.score > playerData.highScore) {
+                playerData.highScore = currentGame.score;
+                alert(`👑 REKOD BARU! Skor Tertinggi baru anda: ${playerData.highScore} Mata!`);
+            }
+
+            // Perform automatic background achievements checker updates
+            achievementsMaster.forEach(ach => {
+                if(!playerData.achievements.includes(ach.id)) {
+                    let cv = 0;
+                    if(ach.type === 'strike') cv = playerData.totalStrikes;
+                    if(ach.type === 'score') cv = playerData.highScore;
+                    if(ach.type === 'games') cv = playerData.totalGames;
+                    if(cv >= ach.target) playerData.achievements.push(ach.id);
+                }
+            });
+
+            // Save data instantly
+            saveLocalAndFirebaseProfile();
+
+            alert(`Permainan Tamat!\n\nMod: ${currentGame.mode.toUpperCase()}\nSkor Diperoleh: ${currentGame.score}\nBetul: ${currentGame.correctInThisGame}/${currentGame.questionsLogged}`);
+            showView('view-main-menu');
+        }
+
+
+        // --- POWER UP ITEM ACTIONS LOGIC ---
+        function updatePowerupHUDDock() {
+            document.getElementById('count-pw-aim').innerText = playerData.powerups.aim || 0;
+            document.getElementById('count-pw-super').innerText = playerData.powerups.super || 0;
+            document.getElementById('count-pw-slow').innerText = playerData.powerups.slow || 0;
+            document.getElementById('count-pw-double').innerText = playerData.powerups.double || 0;
+        }
+
+        function setupPowerupListeners() {
+            const bindPowerup = (id, type) => {
+                document.getElementById(id).addEventListener('click', () => {
+                    if(this.ball.status !== 'ready') return; // cannot trigger mid air
+                    if(currentGame.activePowerups[type]) return; // already active
+                    
+                    if((playerData.powerups[type] || 0) > 0) {
+                        playerData.powerups[type]--;
+                        currentGame.activePowerups[type] = true;
+                        document.getElementById(id).classList.add('active');
+                        updatePowerupHUDDock();
+                        AudioFX.playBtn();
+                        
+                        if(type === 'aim') {
+                            alert("🎯 Aim Assist Aktif! Anda kini boleh menggerakkan posisi bola ke kiri & kanan sebelum melontar.");
+                        }
+                    } else {
+                        alert("Baki power-up item ini sudah habis! Kumpul ganjaran harian untuk tambah semula.");
+                    }
+                });
+            };
+
+            bindPowerup('pw-aim', 'aim');
+            bindPowerup('pw-super', 'super');
+            bindPowerup('pw-slow', 'slow');
+            bindPowerup('pw-double', 'double');
+        }
+
+
+        // --- INITIALIZATION HOOKS ON BOOT ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalProfile();
+            refreshHUDBar();
+            setupPowerupListeners();
+        });
+
+    </script>
+</body>
+</html>
